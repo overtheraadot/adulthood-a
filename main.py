@@ -1,49 +1,62 @@
 #!/usr/bin/env python3
-"""Adulthood, Reviewed in One Sentence — make.fun entry (account A).
+"""Adulthood, Reviewed in One Sentence — make.fun entry, account A.
 
-Writes a one-sentence product review of being an adult to
-$MAKEFUN_OUTPUT_DIR/entry.txt (default /output). Deterministic, stdlib only.
+A deterministic, stdlib-only program. It writes one product-style review
+of being an adult to $MAKEFUN_OUTPUT_DIR/entry.txt (default /output).
 
-The review: one star, no instructions, no returns, bills that renew
-themselves, and no unsubscribe button — the buyer's complaint voice
-the judge brief asks for, naming the specific adult pain of recurring
-bills you never signed up for.
+The review treats childhood as a free trial that expired at 18: no terms
+were ever sent, and the subscription now auto-renews forever. That is the
+store-review voice the brief asks for — one star, would-not-recommend
+energy — built on a specific, universal adult truth.
 """
 
 import os
 import sys
+from pathlib import Path
 
-# Gate from RULES.txt: 1-160 characters, at most 25 words, single line.
-MAX_CHARS = 160
-MAX_WORDS = 25
+# Sealed gate, RULES.txt: 1-160 characters, at most 25 words, one line.
+CHAR_LIMIT = 160
+WORD_LIMIT = 25
 
-REVIEW = (
-    "One star. No instructions, no returns, and the bills renew themselves "
-    "\u2014 would not recommend, but apparently there's no unsubscribe button."
+ENTRY = (
+    "One star. The free trial ended at 18 and nobody sent the terms "
+    "\u2014 would not recommend, but the subscription auto-renews forever."
 )
 
 
-def check(line: str) -> None:
-    """Raise unless the line passes every gate in RULES.txt."""
-    if not line or not line.strip():
-        raise ValueError("entry is empty")
-    if "\n" in line or "\r" in line:
-        raise ValueError("entry must be a single line")
-    if len(line) > MAX_CHARS:
-        raise ValueError(f"entry is {len(line)} chars, over the {MAX_CHARS} limit")
-    words = line.split()
-    if len(words) > MAX_WORDS:
-        raise ValueError(f"entry is {len(words)} words, over the {MAX_WORDS} limit")
+def validate_entry(text: str) -> None:
+    """Fail loudly unless the entry passes every rule in RULES.txt."""
+    if not text.strip():
+        raise ValueError("entry is empty or only whitespace")
+    if "\n" in text or "\r" in text:
+        raise ValueError("entry must fit on a single line")
+    if len(text) > CHAR_LIMIT:
+        raise ValueError(
+            f"entry is {len(text)} characters, over the {CHAR_LIMIT} limit"
+        )
+    word_count = len(text.split())
+    if word_count > WORD_LIMIT:
+        raise ValueError(
+            f"entry is {word_count} words, over the {WORD_LIMIT} limit"
+        )
+
+
+def emit(text: str) -> Path:
+    """Write the validated entry to entry.txt and return its path."""
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / "entry.txt"
+    target.write_text(text, encoding="utf-8", newline="\n")
+    return target
 
 
 def main() -> int:
-    check(REVIEW)
-    out_dir = os.getenv("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(REVIEW)
-    print(f"wrote {path}: {len(REVIEW)} chars, {len(REVIEW.split())} words")
+    validate_entry(ENTRY)
+    target = emit(ENTRY)
+    print(
+        f"wrote {target}: {len(ENTRY)} chars, "
+        f"{len(ENTRY.split())} words"
+    )
     return 0
 
 
