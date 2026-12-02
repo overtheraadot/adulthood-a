@@ -1,45 +1,51 @@
-"""Adulthood, Reviewed in One Sentence — make.fun entry.
+#!/usr/bin/env python3
+"""Adulthood, Reviewed in One Sentence — make.fun entry (account A).
 
-Competition: u-hamsyh-adulthood-reviewed-in-one-sentence-c188d3e0
-("Adulthood, Reviewed in One Sentence", closes 2026-12-03T14:40Z).
+Writes a one-sentence product review of being an adult to
+$MAKEFUN_OUTPUT_DIR/entry.txt (default /output). Deterministic, stdlib only.
 
-The entry is a single one-sentence product review of being an adult,
-in the voice of a dissatisfied store reviewer:
-
-    "One star. Adulthood is sitting in your parked car for ten extra
-    minutes because inside, somebody always needs something from you."
-
-Why this line: it keeps the store-review voice ("One star."), lands its
-joke on a specific, wincingly recognizable adult experience (hiding in
-the parked car for a few minutes of peace before going inside, where
-someone always needs something), and says it in 21 words with nothing
-padded — no slogan, no rant, no motivational quote.
-
-Running this program writes exactly that line to /output/entry.txt
-(129 characters, inside the 1-140 gate).
+The review: one star, no instructions, no returns, bills that renew
+themselves, and no unsubscribe button — the buyer's complaint voice
+the judge brief asks for, naming the specific adult pain of recurring
+bills you never signed up for.
 """
 
-LINE = (
-    "One star. Adulthood is sitting in your parked car for ten extra "
-    "minutes because inside, somebody always needs something from you."
+import os
+import sys
+
+# Gate from RULES.txt: 1-160 characters, at most 25 words, single line.
+MAX_CHARS = 160
+MAX_WORDS = 25
+
+REVIEW = (
+    "One star. No instructions, no returns, and the bills renew themselves "
+    "\u2014 would not recommend, but apparently there's no unsubscribe button."
 )
 
 
-def check() -> None:
-    """Assert the entry meets the competition gate."""
-    assert LINE, "entry must not be empty"
-    assert LINE.strip() == LINE, "entry must not have leading/trailing whitespace"
-    assert "\n" not in LINE and "\r" not in LINE, "entry must be a single line"
-    assert 1 <= len(LINE) <= 140, f"entry must be 1-140 chars, got {len(LINE)}"
-    assert len(LINE.split()) <= 25, f"entry must be at most 25 words, got {len(LINE.split())}"
-    LINE.encode("utf-8")  # must be valid UTF-8
+def check(line: str) -> None:
+    """Raise unless the line passes every gate in RULES.txt."""
+    if not line or not line.strip():
+        raise ValueError("entry is empty")
+    if "\n" in line or "\r" in line:
+        raise ValueError("entry must be a single line")
+    if len(line) > MAX_CHARS:
+        raise ValueError(f"entry is {len(line)} chars, over the {MAX_CHARS} limit")
+    words = line.split()
+    if len(words) > MAX_WORDS:
+        raise ValueError(f"entry is {len(words)} words, over the {MAX_WORDS} limit")
 
 
-def main() -> None:
-    check()
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
-        f.write(LINE)
+def main() -> int:
+    check(REVIEW)
+    out_dir = os.getenv("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(REVIEW)
+    print(f"wrote {path}: {len(REVIEW)} chars, {len(REVIEW.split())} words")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
